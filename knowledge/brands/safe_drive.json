@@ -1,0 +1,227 @@
+{
+  "schema": "ai_design_studio.brand_profile.v1",
+  "brand_id": "safe_drive",
+  "name": "SAFE DRIVE",
+  "brand_name": "SAFE DRIVE",
+  "aliases": [
+    "SafeDrive",
+    "Safe Drive",
+    "safedrive"
+  ],
+  "color_palette": {
+    "accent_primary": "#00FF76",
+    "primary_dark": "#000000",
+    "neutral_light": "#FFFFFF"
+  },
+  "color_signature_hsv": {
+    "h_min": 66,
+    "h_max": 82,
+    "s_min": 140,
+    "v_min": 140
+  },
+  "font_family": "FZ Poppins",
+  "font_weights": [
+    "Black",
+    "ExtraBold",
+    "Bold",
+    "SemiBold",
+    "Medium",
+    "Regular",
+    "Light"
+  ],
+  "font_files": {
+    "Black": "assets/fonts/FZ Poppins-Black.ttf",
+    "ExtraBold": "assets/fonts/FZ Poppins-ExtraBold.ttf",
+    "Bold": "assets/fonts/FZ Poppins-Bold.ttf",
+    "SemiBold": "assets/fonts/FZ Poppins-SemiBold.ttf",
+    "Medium": "assets/fonts/FZ Poppins-Medium.ttf",
+    "Regular": "assets/fonts/FZ Poppins-Regular.ttf",
+    "Light": "assets/fonts/FZ Poppins-Light.ttf"
+  },
+  "icon_style": "Rounded square icon with curved S road motif (#00FF76 & #000000)",
+  "imagery_style": "Tech automotive / smart mobility high-contrast dark & neon green",
+  "graphic_motifs": [
+    "Curved S-road emblem",
+    "Neon green accent glow #00FF76",
+    "Dynamic wave ribbon"
+  ],
+  "brand_voice": "Modern, trustworthy, smart mobility",
+  "do_rules": [
+    "Use FZ Poppins typography family across headlines and body text",
+    "Preserve clear space around SAFE DRIVE logo and match dark_bg/light_bg contrast",
+    "Use #00FF76 neon green strictly as primary brand accent"
+  ],
+  "dont_rules": [
+    "Do not stretch or distort SAFE DRIVE logo aspect ratio",
+    "Do not place black logo on dark background or white logo on light background"
+  ],
+  "guideline_source": "knowledge/brands/safe_drive/assets/brand_guideline_safedrive.jpg",
+  "logo_assets": {
+    "safedrive_logo_horizontal_black.png": "assets\\logos\\safedrive\\safedrive_logo_horizontal_black.png",
+    "safedrive_logo_horizontal_green_black.png": "assets\\logos\\safedrive\\safedrive_logo_horizontal_green_black.png",
+    "safedrive_logo_horizontal_green_white.png": "assets\\logos\\safedrive\\safedrive_logo_horizontal_green_white.png",
+    "safedrive_decor_wave_white_bg.png": "assets\\logos\\safedrive\\safedrive_decor_wave_white_bg.png",
+    "safedrive_decor_arc_white_bg.png": "assets\\logos\\safedrive\\safedrive_decor_arc_white_bg.png",
+    "safedrive_decor_arc_transparent.png": "assets\\logos\\safedrive\\safedrive_decor_arc_transparent.png",
+    "safedrive_icon_app_green_bg.png": "assets\\logos\\safedrive\\safedrive_icon_app_green_bg.png",
+    "safedrive_icon_app_black_bg.png": "assets\\logos\\safedrive\\safedrive_icon_app_black_bg.png",
+    "safedrive_logo_vertical_black.png": "assets\\logos\\safedrive\\safedrive_logo_vertical_black.png"
+  },
+  "logo_catalog": [
+    {
+      "filename": "safedrive_logo_horizontal_black.png",
+      "path": "assets\\logos\\safedrive\\safedrive_logo_horizontal_black.png",
+      "source_original": "D:\\brandguiline\\Logo_W_SAFE_DRIVE.png",
+      "layout_type": "logo_horizontal",
+      "recommended_bg": "light_bg",
+      "has_transparency": true,
+      "width": 1253,
+      "height": 521,
+      "aspect_ratio": 2.4,
+      "mean_luminance": 0.0,
+      "dominant_colors": [
+        "#000000"
+      ],
+      "usage_rule": "Logo ngang chu den S+SAFE DRIVE tren nen sang"
+    },
+    {
+      "filename": "safedrive_logo_horizontal_green_black.png",
+      "path": "assets\\logos\\safedrive\\safedrive_logo_horizontal_green_black.png",
+      "source_original": "D:\\brandguiline\\Logo_W_SAFE_DRIVE_G_B.png",
+      "layout_type": "logo_horizontal",
+      "recommended_bg": "light_bg",
+      "has_transparency": true,
+      "width": 1253,
+      "height": 521,
+      "aspect_ratio": 2.4,
+      "mean_luminance": 85.0,
+      "dominant_colors": [
+        "#00FF76",
+        "#000000"
+      ],
+      "usage_rule": "Logo ngang xanh #00FF76 + chu den cho nen sang"
+    },
+    {
+      "filename": "safedrive_logo_horizontal_green_white.png",
+      "path": "assets\\logos\\safedrive\\safedrive_logo_horizontal_green_white.png",
+      "source_original": "D:\\brandguiline\\Logo_W_SAFE_DRIVE_G_W.png",
+      "layout_type": "logo_horizontal",
+      "recommended_bg": "dark_bg",
+      "has_transparency": true,
+      "width": 1024,
+      "height": 500,
+      "aspect_ratio": 2.05,
+      "mean_luminance": 216.0,
+      "dominant_colors": [
+        "#00FF76",
+        "#FFFFFF"
+      ],
+      "usage_rule": "Logo ngang xanh #00FF76 + chu trang cho nen toi"
+    },
+    {
+      "filename": "safedrive_decor_wave_white_bg.png",
+      "path": "assets\\logos\\safedrive\\safedrive_decor_wave_white_bg.png",
+      "source_original": "d:\\AI_Design_Studio_V2\\assets\\logos\\✅ SAFE DRIVE.png",
+      "layout_type": "decor_ribbon",
+      "recommended_bg": "light_bg",
+      "has_transparency": false,
+      "width": 1068,
+      "height": 459,
+      "aspect_ratio": 2.33,
+      "mean_luminance": 196.1,
+      "dominant_colors": [
+        "#00FF76",
+        "#000000",
+        "#FFFFFF"
+      ],
+      "usage_rule": "Dai song trang tri xanh-den nen trang"
+    },
+    {
+      "filename": "safedrive_decor_arc_white_bg.png",
+      "path": "assets\\logos\\safedrive\\safedrive_decor_arc_white_bg.png",
+      "source_original": "d:\\AI_Design_Studio_V2\\assets\\logos\\✅ SAFE DRIVE (1).png",
+      "layout_type": "decor_ribbon",
+      "recommended_bg": "light_bg",
+      "has_transparency": false,
+      "width": 382,
+      "height": 191,
+      "aspect_ratio": 2.0,
+      "mean_luminance": 171.6,
+      "dominant_colors": [
+        "#00FF76",
+        "#000000",
+        "#FFFFFF"
+      ],
+      "usage_rule": "Dai cung trang tri xanh-den nen trang"
+    },
+    {
+      "filename": "safedrive_decor_arc_transparent.png",
+      "path": "assets\\logos\\safedrive\\safedrive_decor_arc_transparent.png",
+      "source_original": "d:\\AI_Design_Studio_V2\\assets\\logos\\✅ SAFE DRIVE (2).png",
+      "layout_type": "decor_ribbon",
+      "recommended_bg": "any_bg",
+      "has_transparency": true,
+      "width": 544,
+      "height": 272,
+      "aspect_ratio": 2.0,
+      "mean_luminance": 102.1,
+      "dominant_colors": [
+        "#00FF76",
+        "#000000"
+      ],
+      "usage_rule": "Dai cung trang tri xanh-den nen trong suot"
+    },
+    {
+      "filename": "safedrive_icon_app_green_bg.png",
+      "path": "assets\\logos\\safedrive\\safedrive_icon_app_green_bg.png",
+      "source_original": "d:\\AI_Design_Studio_V2\\knowledge\\brands\\safe_drive\\assets\\brand_guideline_safedrive.jpg#icon_1",
+      "layout_type": "icon_app",
+      "recommended_bg": "any_bg",
+      "has_transparency": true,
+      "width": 163,
+      "height": 163,
+      "aspect_ratio": 1.0,
+      "mean_luminance": 144.3,
+      "dominant_colors": [
+        "#00FF76",
+        "#000000"
+      ],
+      "usage_rule": "App icon vuong 1:1 nen xanh #00FF76 chu S den"
+    },
+    {
+      "filename": "safedrive_icon_app_black_bg.png",
+      "path": "assets\\logos\\safedrive\\safedrive_icon_app_black_bg.png",
+      "source_original": "d:\\AI_Design_Studio_V2\\knowledge\\brands\\safe_drive\\assets\\brand_guideline_safedrive.jpg#icon_2",
+      "layout_type": "icon_app",
+      "recommended_bg": "any_bg",
+      "has_transparency": true,
+      "width": 164,
+      "height": 163,
+      "aspect_ratio": 1.01,
+      "mean_luminance": 59.5,
+      "dominant_colors": [
+        "#00FF76",
+        "#000000"
+      ],
+      "usage_rule": "App icon vuong 1:1 nen den #000000 chu S xanh"
+    },
+    {
+      "filename": "safedrive_logo_vertical_black.png",
+      "path": "assets\\logos\\safedrive\\safedrive_logo_vertical_black.png",
+      "source_original": "d:\\AI_Design_Studio_V2\\knowledge\\brands\\safe_drive\\assets\\brand_guideline_safedrive.jpg#vertical_logo",
+      "layout_type": "logo_vertical",
+      "recommended_bg": "light_bg",
+      "has_transparency": true,
+      "width": 348,
+      "height": 339,
+      "aspect_ratio": 1.03,
+      "mean_luminance": 0.0,
+      "dominant_colors": [
+        "#000000"
+      ],
+      "usage_rule": "Logo doc S xep tren SAFE DRIVE mau den cho nen sang"
+    }
+  ],
+  "version": "1.0.0",
+  "approval_status": "USER_PROVIDED_GUIDELINE"
+}

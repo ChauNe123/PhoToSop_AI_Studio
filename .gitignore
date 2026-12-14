@@ -1,0 +1,29 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.venv_onnx/
+venv/
+*.egg-info/
+
+# Large Local Models & Runtime Caches (READ-ONLY local assets)
+models/
+
+# Heavy User Projects, Autosaves & Ad-hoc QC Audits
+projects/
+_archive_v3_photocraft/
+
+# Build & Temp Artifacts
+build/
+dist/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Secrets & Local Env
+.env
+.env.*
+*credentials*.json
+*secret*.json

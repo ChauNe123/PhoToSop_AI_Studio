@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phó Tố Sốp AI Studio</title>
+  <style>
+    :root {
+      --bg: #0f141d;
+      --surface: #141b27;
+      --card: #18212f;
+      --card-2: #1e293b;
+      --border: #2a394e;
+      --neon: #00ff76;
+      --neon-dim: rgba(0, 255, 118, 0.14);
+      --cyan: #38bdf8;
+      --cyan-dim: rgba(56, 189, 248, 0.16);
+      --amber: #fbbf24;
+      --danger: #f87171;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 13.5px;
+      line-height: 1.6;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 100vw;
+      height: 100vh;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--bg);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(0, 255, 118, 0.1);
+    }
+
+    /* Top Header Bar */
+    .topbar {
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      background: var(--surface);
+      border-bottom: 1px solid #233042;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #64748b;
+      flex-shrink: 0;
+    }
+    .dot.online { background: var(--neon); box-shadow: 0 0 9px var(--neon); }
+    .app-title {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brain-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--neon);
+      background: var(--neon-dim);
+      border: 1px solid rgba(0, 255, 118, 0.35);
+      padding: 1px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .btn-mini {
+      background: var(--card-2);
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .btn-mini:hover { border-color: var(--neon); color: #fff; }
+    .btn-icon {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+
+    /* Active Document & Snapshots Strip */
+    .doc-strip {
+      min-height: 34px;
+      background: #0c121b;
+      border-bottom: 1px solid #1e293b;
+      padding: 5px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      flex-shrink: 0;
+    }
+    .doc-info {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .doc-name {
+      color: var(--cyan);
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .doc-name.idle { color: var(--muted); font-weight: 500; }
+    .brand-tag {
+      background: var(--neon-dim);
+      color: var(--neon);
+      border: 1px solid rgba(0, 255, 118, 0.38);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 10.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .hotkey-tag { color: #64748b; font-size: 10.5px; white-space: nowrap; }
+
+    /* Compact Active-Layer Lock Strip (V4.2) */
+    .layer-lock-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 12px;
+      background: #0d1521;
+      border-bottom: 1px solid #1e293b;
+      font-size: 11.5px;
+      flex-shrink: 0;
+    }
+    .layer-lock-bar.visible { display: flex; }
+    .layer-lock-bar.locked {
+      background: rgba(0, 255, 118, 0.08);
+      border-bottom-color: rgba(0, 255, 118, 0.36);
+    }
+    .layer-lock-label {
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .layer-lock-bar.locked .layer-lock-label {
+      color: var(--neon);
+      font-weight: 700;
+    }
+    .btn-lock-toggle {
+      background: var(--card-2);
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-lock-toggle:hover { border-color: var(--neon); color: var(--neon); }
+    .layer-lock-bar.locked .btn-lock-toggle {
+      border-color: rgba(0, 255, 118, 0.45);
+      color: #dcfce7;
+    }
+
+    /* Live Sync Banner */
+    .live-sync-banner {
+      display: none;
+      padding: 8px 12px;
+      background: rgba(251, 191, 36, 0.12);
+      border-bottom: 1px solid rgba(251, 191, 36, 0.35);
+      color: #fde68a;
+      font-size: 12px;
+      line-height: 1.45;
+      flex-shrink: 0;
+    }
+    .live-sync-banner.visible { display: block; }
+
+    /* Snapshot Timeline Strip */
+    .snapshot-bar {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      background: #0d131d;
+      border-bottom: 1px solid #1e293b;
+      overflow-x: auto;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .snapshot-bar.visible { display: flex; }
+    .snap-label { color: var(--muted); font-size: 11px; margin-right: 2px; }
+    .snap-pill {
+      background: var(--card-2);
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 10.5px;
+      cursor: pointer;
+    }
+    .snap-pill:hover { border-color: var(--neon); color: var(--neon); }
+
+    /* On-Demand Before / After Drawer (pointer-drag divider) */
+    .ba-drawer {
+      display: none;
+      flex-direction: column;
+      padding: 10px 12px;
+      background: #0a0e15;
+      border-bottom: 1px solid #233042;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+    .ba-drawer.visible { display: flex; }
+    .ba-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--neon);
+    }
+    .ba-stage {
+      position: relative;
+      width: 100%;
+      height: 220px;
+      border-radius: 9px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #05070a;
+      cursor: ew-resize;
+      touch-action: none;
+    }
+    .ba-stage img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+    .ba-before-wrap {
+      position: absolute;
+      inset: 0;
+      width: 50%;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .ba-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 2.5px;
+      background: var(--neon);
+      box-shadow: 0 0 12px var(--neon);
+      transform: translateX(-1px);
+      pointer-events: none;
+    }
+    .ba-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 30px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--neon);
+      color: #04130b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .ba-tag {
+      position: absolute;
+      top: 8px;
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: rgba(10, 14, 21, 0.86);
+      font-size: 11px;
+      font-weight: 700;
+      pointer-events: none;
+    }
+    .ba-tag.left { left: 8px; color: var(--amber); }
+    .ba-tag.right { right: 8px; color: var(--neon); }
+
+    /* Interactive Tutorial Strip (shown only when Tutorial Highlight active) */
+    .tutorial-panel {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px 12px;
+      background: rgba(0, 255, 118, 0.09);
+      border-bottom: 1px solid rgba(0, 255, 118, 0.38);
+      flex-shrink: 0;
+    }
+    .tutorial-panel.visible { display: flex; }
+    .tut-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .tut-title { font-weight: 700; color: var(--neon); font-size: 12.5px; }
+    .tut-instr { color: var(--text); font-size: 12.5px; line-height: 1.55; }
+    .tut-hint { color: var(--cyan); font-size: 11.5px; font-family: Consolas, monospace; }
+    .tut-actions { display: flex; gap: 7px; margin-top: 2px; }
+    .btn-primary {
+      background: var(--neon);
+      color: #04130b;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+
+    /* Conversation Feed */
+    .feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      user-select: text;
+    }
+    .bub-user {
+      align-self: flex-end;
+      max-width: 88%;
+      background: #1d3a5f;
+      color: #f8fafc;
+      padding: 12px 15px;
+      border-radius: 14px 14px 4px 14px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      word-break: break-word;
+    }
+    .bub-thumbs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .bub-thumbs img {
+      width: 68px;
+      height: 68px;
+      object-fit: cover;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .bub-ai {
+      align-self: flex-start;
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 12px 15px;
+      border-radius: 14px 14px 14px 4px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--text);
+      word-break: break-word;
+    }
+    .bub-ai.error {
+      border-color: rgba(248, 113, 113, 0.55);
+      background: rgba(248, 113, 113, 0.08);
+    }
+    .bub-ai code {
+      background: var(--cyan-dim);
+      color: #7dd3fc;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-family: Consolas, monospace;
+    }
+    .bub-ai ul { margin: 6px 0 6px 18px; display: flex; flex-direction: column; gap: 4px; }
+
+    /* Collapsible AI Thinking Box */
+    .thinking-details {
+      margin-bottom: 10px;
+      background: #101925;
+      border: 1px solid rgba(0, 255, 118, 0.34);
+      border-radius: 10px;
+      padding: 8px 11px;
+    }
+    .thinking-details summary {
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--neon);
+      list-style: none;
+    }
+    .thinking-details summary::-webkit-details-marker { display: none; }
+    .thinking-body {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      line-height: 1.55;
+    }
+
+    /* Layer Diff Chips (+ MỚI / ~ SỬA / = GIỮ) */
+    .layer-diff-list {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .ld-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #111824;
+      border: 1px solid #243244;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 12px;
+    }
+    .ld-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ld-badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .ld-badge.new { background: rgba(0, 255, 118, 0.18); color: var(--neon); }
+    .ld-badge.modified { background: rgba(56, 189, 248, 0.22); color: var(--cyan); }
+    .ld-badge.kept { background: rgba(148, 163, 184, 0.16); color: var(--muted); }
+
+    .card-footer {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .card-footer-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .qc-badge-btn {
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .qc-badge-btn:hover { border-color: var(--neon); color: var(--neon); }
+
+    /* Live Thinking / Multi-Stage Progress Card */
+    .progress-card {
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+      margin: 0 14px 10px;
+      padding: 10px 13px;
+      background: #101925;
+      border: 1px solid rgba(0, 255, 118, 0.45);
+      border-radius: 11px;
+      font-size: 12.5px;
+      color: #dcfce7;
+      flex-shrink: 0;
+    }
+    .progress-card.active { display: flex; }
+    .progress-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .progress-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .progress-pct {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--neon);
+      flex-shrink: 0;
+    }
+    .ms-bar-track {
+      display: none;
+      width: 100%;
+      height: 5px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .ms-bar-track.visible { display: block; }
+    .ms-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--neon));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .ms-stage-list {
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+    .ms-stage-list.visible { display: flex; }
+    .ms-stage-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .ms-verdict-pass { color: var(--neon); font-weight: 700; font-size: 10.5px; }
+    .ms-verdict-warn { color: var(--amber); font-weight: 700; font-size: 10.5px; }
+    .ms-verdict-fail { color: var(--danger); font-weight: 700; font-size: 10.5px; }
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--neon);
+      box-shadow: 0 0 10px var(--neon);
+      animation: pulseGlow 1.15s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(0.85); opacity: 0.65; }
+      50% { transform: scale(1.2); opacity: 1; }
+    }
+
+    /* Composer (Multi-line Auto-Growing + Ctrl+V Paste Thumbnails) */
+    .composer {
+      padding: 10px 12px 12px;
+      background: #0e141e;
+      border-top: 1px solid #233042;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .attachments {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .att-thumb-card {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 8px 4px 4px;
+      max-width: 195px;
+    }
+    .att-thumb-card img {
+      width: 34px;
+      height: 34px;
+      border-radius: 5px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .att-thumb-card span {
+      font-size: 11.5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .att-thumb-card button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      padding: 0 2px;
+    }
+    .att-thumb-card button:hover { color: var(--danger); }
+
+    textarea#promptInput {
+      width: 100%;
+      resize: none;
+      min-height: 52px;
+      max-height: 148px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.2px solid #334155;
+      background: #080c12;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      line-height: 1.5;
+      outline: none;
+      overflow-y: auto;
+    }
+    textarea#promptInput:focus { border-color: var(--neon); }
+
+    .composer-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .btn-send {
+      background: var(--neon);
+      color: #04130b;
+      border: none;
+      border-radius: 9px;
+      padding: 7px 18px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-send:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Full-Window Drag Overlay */
+    .drop-veil {
+      display: none;
+      position: fixed;
+      inset: 8px;
+      border: 2px dashed var(--neon);
+      border-radius: 12px;
+      background: rgba(10, 14, 21, 0.92);
+      z-index: 90;
+      align-items: center;
+      justify-content: center;
+      color: var(--neon);
+      font-weight: 700;
+      font-size: 14px;
+      pointer-events: none;
+    }
+    .drop-veil.active { display: flex; }
+
+    /* Modal: Create / Open Project */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 11, 0.78);
+      z-index: 80;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal h3 { font-size: 14px; }
+    .modal input, .modal select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #080c12;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+    .modal-row { display: flex; gap: 7px; }
+    .project-list {
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .proj-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #0c121b;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+    }
+    .proj-item:hover { border-color: var(--neon); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar pywebview-drag-region">
+      <div class="brand-left">
+        <span id="psDot" class="dot"></span>
+        <span class="app-title">Phó Tố Sốp AI Studio</span>
+        <span id="brainBadge" class="brain-pill">AI</span>
+      </div>
+      <div class="top-actions">
+        <button class="btn-mini" title="Bắt đầu phiên chat mới (giữ nguyên Layer & PSD)" onclick="startNewChat()">Chat mới</button>
+        <button class="btn-mini btn-icon" title="Mở rộng 460px / 660px" onclick="toggleExpandWidth()">↔</button>
+        <button class="btn-mini" onclick="openNewProjectModal()">+ Project</button>
+        <button class="btn-mini" onclick="openProjectListModal()">Mở</button>
+        <button class="btn-mini btn-icon" title="Ẩn (Ctrl+`)" onclick="hideOverlay()">—</button>
+        <button class="btn-mini btn-icon" title="Đóng" onclick="closeStudio()">×</button>
+      </div>
+    </div>
+
+    <div class="doc-strip">
+      <div class="doc-info">
+        <span id="docName" class="doc-name idle">Photoshop đang ở Trang chủ</span>
+        <span id="brandBadge" class="brand-tag" style="display:none;"></span>
+      </div>
+      <span class="hotkey-tag">Ctrl+`</span>
+    </div>
+
+    <div id="layerLockBar" class="layer-lock-bar">
+      <span id="layerLockLabel" class="layer-lock-label">🎯 Khóa Layer: —</span>
+      <button id="layerLockToggleBtn" class="btn-lock-toggle" onclick="toggleLayerLock()">Chỉnh toàn ảnh</button>
+    </div>
+
+    <div id="liveSyncBanner" class="live-sync-banner"></div>
+
+    <div id="snapshotBar" class="snapshot-bar">
+      <span class="snap-label">Mốc:</span>
+      <div id="snapshotPills" style="display:inline-flex; gap:5px;"></div>
+    </div>
+
+    <!-- On-Demand Before / After Drawer -->
+    <div id="baDrawer" class="ba-drawer">
+      <div class="ba-head">
+        <span>So sánh Trước / Sau</span>
+        <button class="btn-mini" onclick="closeBeforeAfter()">Đóng</button>
+      </div>
+      <div id="baStage" class="ba-stage">
+        <img id="baAfterImg" alt="Sau" />
+        <div id="baBeforeWrap" class="ba-before-wrap">
+          <img id="baBeforeImg" alt="Trước" />
+        </div>
+        <div id="baDivider" class="ba-divider">
+          <div class="ba-knob">↔</div>
+        </div>
+        <span id="baBeforeTag" class="ba-tag left">Trước</span>
+        <span id="baAfterTag" class="ba-tag right">Sau</span>
+      </div>
+    </div>
+
+    <!-- Interactive Tutorial Highlight Strip -->
+    <div id="tutorialPanel" class="tutorial-panel">
+      <div class="tut-head">
+        <span id="tutTitle" class="tut-title">Hướng dẫn từng bước</span>
+        <button class="btn-mini" onclick="closeTutorial()">Esc / Ẩn</button>
+      </div>
+      <div id="tutInstr" class="tut-instr"></div>
+      <div id="tutHint" class="tut-hint"></div>
+      <div class="tut-actions">
+        <button class="btn-primary" onclick="aiDoTutorialStep()">✦ AI làm giúp bước này</button>
+        <button class="btn-mini" onclick="nextTutorialStep()">Bước tiếp ✓</button>
+      </div>
+    </div>
+
+    <div id="feed" class="feed"></div>
+
+    <!-- Live Thinking / Multi-Stage Progress Card -->
+    <div id="progressCard" class="progress-card">
+      <div class="progress-top">
+        <div class="progress-left">
+          <span class="pulse-dot"></span>
+          <span id="progressText">Đang xử lý...</span>
+        </div>
+        <span id="progressPct" class="progress-pct" style="display:none;">0%</span>
+      </div>
+      <div id="msBarTrack" class="ms-bar-track">
+        <div id="msBarFill" class="ms-bar-fill"></div>
+      </div>
+      <div id="msStageList" class="ms-stage-list"></div>
+    </div>
+
+    <div class="composer">
+      <div id="attachments" class="attachments"></div>
+      <textarea id="promptInput" rows="2" placeholder="Nhập yêu cầu..."></textarea>
+      <div class="composer-foot">
+        <button class="btn-mini" onclick="pickImages()">+ Ảnh</button>
+        <button id="sendBtn" class="btn-send" onclick="submitPrompt()">Gửi</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="dropVeil" class="drop-veil">Thả ảnh vào đây để đính kèm</div>
+
+  <!-- Create Project Modal -->
+  <div id="newProjModal" class="modal-bg">
+    <div class="modal">
+      <h3>Tạo Project mới trên Photoshop 2024</h3>
+      <input id="newProjName" type="text" placeholder="Tên dự án" />
+      <select id="newProjPreset">
+        <option value="square">Vuông 1080 × 1080 (72dpi)</option>
+        <option value="poster">Poster 1080 × 1350 (72dpi)</option>
+        <option value="banner">Banner 1920 × 1080 (72dpi)</option>
+        <option value="print_a4">In ấn A4 2480 × 3508 (300dpi)</option>
+        <option value="custom">Kích thước tùy chỉnh</option>
+      </select>
+      <div id="customDims" class="modal-row" style="display:none;">
+        <input id="customW" type="number" placeholder="Rộng (px)" value="1080" />
+        <input id="customH" type="number" placeholder="Cao (px)" value="1080" />
+      </div>
+      <div class="modal-row" style="justify-content:flex-end;">
+        <button class="btn-mini" onclick="closeModals()">Hủy</button>
+        <button class="btn-primary" onclick="confirmCreateProject()">Tạo & Mở</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Open Existing Project Modal -->
+  <div id="openProjModal" class="modal-bg">
+    <div class="modal">
+      <h3>Mở Project</h3>
+      <div id="projectList" class="project-list"></div>
+      <div class="modal-row" style="justify-content:flex-end;">
+        <button class="btn-mini" onclick="closeModals()">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      attachments: [],
+      busy: false,
+      baDragging: false,
+      activeLayer: null,
+      layerLockEnabled: false,
+      activeDocKey: ""
+    };
+
+    function api() {
+      return window.pywebview && window.pywebview.api;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderMarkdown(md) {
+      const lines = escapeHtml(md).split(/\r?\n/);
+      let html = "";
+      let inList = false;
+      for (const rawLine of lines) {
+        let line = rawLine
+          .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+          .replace(/`([^`]+)`/g, "<code>$1</code>");
+        const bulletMatch = line.match(/^\s*[-*•]\s+(.*)$/);
+        if (bulletMatch) {
+          if (!inList) { html += "<ul>"; inList = true; }
+          html += `<li>${bulletMatch[1]}</li>`;
+        } else {
+          if (inList) { html += "</ul>"; inList = false; }
+          if (line.trim() === "") {
+            html += "<div style='height:6px'></div>";
+          } else {
+            html += `<div>${line}</div>`;
+          }
+        }
+      }
+      if (inList) html += "</ul>";
+      return html;
+    }
+
+    function scrollFeed() {
+      const feed = document.getElementById("feed");
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function appendUserBubble(text, attachedItems) {
+      const feed = document.getElementById("feed");
+      const div = document.createElement("div");
+      div.className = "bub-user";
+      div.innerHTML = escapeHtml(text).replace(/\r?\n/g, "<br/>");
+      if (attachedItems && attachedItems.length) {
+        const thumbs = document.createElement("div");
+        thumbs.className = "bub-thumbs";
+        attachedItems.forEach((it) => {
+          if (it.thumb_data_url) {
+            const img = document.createElement("img");
+            img.src = it.thumb_data_url;
+            img.alt = it.name || "Ảnh";
+            thumbs.appendChild(img);
+          }
+        });
+        if (thumbs.children.length) div.appendChild(thumbs);
+      }
+      feed.appendChild(div);
+      scrollFeed();
+    }
+
+    function appendAiBubble(res) {
+      const feed = document.getElementById("feed");
+      const card = document.createElement("div");
+      card.className = "bub-ai" + (res && res.ok === false ? " error" : "");
+
+      if (res && res.thinking_vi) {
+        const det = document.createElement("details");
+        det.className = "thinking-details";
+        det.open = false;
+        det.innerHTML = `<summary>▸ Phân tích của AI</summary><div class="thinking-body">${renderMarkdown(res.thinking_vi)}</div>`;
+        card.appendChild(det);
+      }
+
+      const body = document.createElement("div");
+      body.innerHTML = renderMarkdown((res && (res.reply_vi || res.message_vi || res.error)) || "Hoàn tất.");
+      card.appendChild(body);
+
+      if (res && res.layer_changes && res.layer_changes.length) {
+        const list = document.createElement("div");
+        list.className = "layer-diff-list";
+        res.layer_changes.forEach((lc) => {
+          const row = document.createElement("div");
+          row.className = "ld-row";
+          row.innerHTML = `<span class="ld-name">${escapeHtml(lc.name)}</span><span class="ld-badge ${escapeHtml(lc.status)}">${escapeHtml(lc.badge)}</span>`;
+          list.appendChild(row);
+        });
+        card.appendChild(list);
+      }
+
+      const foot = document.createElement("div");
+      foot.className = "card-footer";
+      let statusBadge = res && res.ok === false ? "⚠ Dừng do lỗi" : "✓ Đã xong";
+      if (res && res.ok !== false && res.self_qc_verdict) {
+        if (res.self_qc_verdict === "PASS") {
+          statusBadge = "✓ Đã xong • Self-QC PASS";
+        } else if (res.self_qc_verdict === "PASS_AFTER_RETRY") {
+          statusBadge = "✓ Đã xong • Self-QC PASS (xác nhận lần 2)";
+        } else if (res.self_qc_verdict === "KEPT_WITH_NOTE") {
+          statusBadge = "⚠ Đã giữ layer • Cần chỉnh nhẹ tay";
+        } else if (res.self_qc_verdict === "ROLLED_BACK_FAIL") {
+          statusBadge = "↩ Đã hoàn tác sạch • Self-QC chưa đạt";
+        } else if (res.self_qc_verdict === "RETRY" || res.self_qc_verdict === "WARN") {
+          statusBadge = "⚠ Tự kiểm tra cảnh báo";
+        }
+      }
+      const metaLabel = [statusBadge, res && res.mode, res && res.provider_used].filter(Boolean).join(" • ");
+      const metaSpan = document.createElement("span");
+      metaSpan.style.color = (res && res.ok === false) ? "#f87171" : "#00ff76";
+      metaSpan.style.fontWeight = "600";
+      metaSpan.textContent = metaLabel;
+      foot.appendChild(metaSpan);
+
+      const footActions = document.createElement("div");
+      footActions.className = "card-footer-actions";
+      if (res && res.qc_audit && res.qc_audit.turn_id) {
+        const qcBtn = document.createElement("button");
+        qcBtn.className = "qc-badge-btn";
+        qcBtn.textContent = `📋 QC #${res.qc_audit.turn_id}`;
+        qcBtn.title = "Mở thư mục bằng chứng qc_audit";
+        qcBtn.onclick = () => openQcAudit(res.qc_audit.turn_id);
+        footActions.appendChild(qcBtn);
+      }
+      if (res && res.ok && (res.mode === "execute" || res.mode === "hybrid")) {
+        const undoBtn = document.createElement("button");
+        undoBtn.className = "btn-mini";
+        undoBtn.textContent = "↩ Hoàn tác";
+        undoBtn.onclick = undoLastAction;
+        footActions.appendChild(undoBtn);
+      }
+      if (footActions.children.length) foot.appendChild(footActions);
+      card.appendChild(foot);
+
+      feed.appendChild(card);
+      scrollFeed();
+    }
+
+    function setProgress(active, text, meta) {
+      const card = document.getElementById("progressCard");
+      const sendBtn = document.getElementById("sendBtn");
+      const pctEl = document.getElementById("progressPct");
+      const barTrack = document.getElementById("msBarTrack");
+      const barFill = document.getElementById("msBarFill");
+      const stageList = document.getElementById("msStageList");
+
+      if (active) {
+        document.getElementById("progressText").textContent = text || "Đang xử lý...";
+        card.classList.add("active");
+        if (sendBtn) sendBtn.textContent = "Đang chạy...";
+
+        if (meta && (meta.multistage || (meta.total_stages && meta.total_stages > 0))) {
+          const pct = Math.max(0, Math.min(100, Number(meta.percent || 0)));
+          pctEl.textContent = `${pct}%`;
+          pctEl.style.display = "inline";
+          barTrack.classList.add("visible");
+          barFill.style.width = `${pct}%`;
+
+          const doneList = Array.isArray(meta.stage_results) ? meta.stage_results : [];
+          if (doneList.length) {
+            stageList.innerHTML = "";
+            doneList.forEach((st) => {
+              const row = document.createElement("div");
+              row.className = "ms-stage-row";
+              const v = String(st.self_qc_verdict || "");
+              const cls = (v === "PASS" || v === "PASS_AFTER_RETRY")
+                ? "ms-verdict-pass"
+                : (v === "ROLLED_BACK_FAIL" || v === "ERROR" ? "ms-verdict-fail" : "ms-verdict-warn");
+              row.innerHTML = `<span>Chặng ${st.stage_index}: ${escapeHtml(st.title_vi)}</span><span class="${cls}">${escapeHtml(v)}</span>`;
+              stageList.appendChild(row);
+            });
+            stageList.classList.add("visible");
+          } else {
+            stageList.classList.remove("visible");
+          }
+        } else if (!meta) {
+          pctEl.style.display = "none";
+          barTrack.classList.remove("visible");
+          stageList.classList.remove("visible");
+        }
+      } else {
+        card.classList.remove("active");
+        pctEl.style.display = "none";
+        barTrack.classList.remove("visible");
+        barFill.style.width = "0%";
+        stageList.innerHTML = "";
+        stageList.classList.remove("visible");
+        if (sendBtn) sendBtn.textContent = "Gửi";
+      }
+    }
+
+    // Real-time callbacks invoked from Python background thread
+    window.__onProgress = function (ev) {
+      if (ev && ev.message) setProgress(true, ev.message, ev);
+    };
+
+    window.__onPromptResult = async function (res) {
+      setProgress(false);
+      state.busy = false;
+      document.getElementById("sendBtn").disabled = false;
+
+      if (res && res.human_diff_summary) {
+        const b = document.getElementById("liveSyncBanner");
+        b.textContent = "Live Sync: " + res.human_diff_summary;
+        b.classList.add("visible");
+      } else {
+        document.getElementById("liveSyncBanner").classList.remove("visible");
+      }
+
+      appendAiBubble(res);
+      if (res && res.snapshots) renderSnapshots(res.snapshots);
+      if (res && res.before_after) showBeforeAfter(res.before_after);
+      if (res && res.tutorial) renderTutorial(res.tutorial);
+      await refreshStatus();
+    };
+
+    function renderAttachments() {
+      const box = document.getElementById("attachments");
+      box.innerHTML = "";
+      state.attachments.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "att-thumb-card";
+        if (item.thumb_data_url) {
+          const img = document.createElement("img");
+          img.src = item.thumb_data_url;
+          img.alt = item.name;
+          card.appendChild(img);
+        }
+        const span = document.createElement("span");
+        span.textContent = item.name;
+        const btn = document.createElement("button");
+        btn.textContent = "×";
+        btn.onclick = () => { state.attachments.splice(idx, 1); renderAttachments(); };
+        card.appendChild(span);
+        card.appendChild(btn);
+        box.appendChild(card);
+      });
+    }
+
+    function renderSnapshots(snapshots) {
+      const bar = document.getElementById("snapshotBar");
+      const pills = document.getElementById("snapshotPills");
+      pills.innerHTML = "";
+      if (!snapshots || snapshots.length === 0) {
+        bar.classList.remove("visible");
+        return;
+      }
+      bar.classList.add("visible");
+      snapshots.forEach((snap) => {
+        const b = document.createElement("button");
+        b.className = "snap-pill";
+        b.textContent = snap.snapshot_id + (snap.label ? " · " + snap.label : "");
+        b.onclick = () => restoreSnapshot(snap.snapshot_id);
+        pills.appendChild(b);
+      });
+    }
+
+    function renderTutorial(tut) {
+      const panel = document.getElementById("tutorialPanel");
+      if (!tut || !tut.active || !tut.current_step) {
+        panel.classList.remove("visible");
+        return;
+      }
+      const s = tut.current_step;
+      panel.classList.add("visible");
+      const sc = s.shortcut ? ` [${s.shortcut}]` : "";
+      document.getElementById("tutTitle").textContent = `Bước ${tut.current_index + 1}/${tut.total_steps}${sc} — ${s.title || ""}`;
+      document.getElementById("tutInstr").textContent = s.instruction || "";
+      document.getElementById("tutHint").textContent = s.params_hint ? `Thông số: ${s.params_hint}` : "";
+    }
+
+    function showBeforeAfter(ba) {
+      if (!ba || !ba.after_data_url) return;
+      document.getElementById("baBeforeImg").src = ba.before_data_url || ba.after_data_url;
+      document.getElementById("baAfterImg").src = ba.after_data_url;
+      document.getElementById("baBeforeTag").textContent = ba.before_label || "Trước";
+      document.getElementById("baAfterTag").textContent = ba.after_label || "Sau";
+      setSplitPercent(50);
+      document.getElementById("baDrawer").classList.add("visible");
+    }
+
+    function closeBeforeAfter() {
+      document.getElementById("baDrawer").classList.remove("visible");
+    }
+
+    function setSplitPercent(pct) {
+      const clamped = Math.max(2, Math.min(98, pct));
+      document.getElementById("baBeforeWrap").style.width = clamped + "%";
+      document.getElementById("baDivider").style.left = clamped + "%";
+    }
+
+    (function initBeforeAfterDrag() {
+      const stage = document.getElementById("baStage");
+      const updateFromEvent = (ev) => {
+        const rect = stage.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        setSplitPercent(((ev.clientX - rect.left) / rect.width) * 100);
+      };
+      stage.addEventListener("pointerdown", (ev) => {
+        state.baDragging = true;
+        stage.setPointerCapture(ev.pointerId);
+        updateFromEvent(ev);
+      });
+      stage.addEventListener("pointermove", (ev) => { if (state.baDragging) updateFromEvent(ev); });
+      stage.addEventListener("pointerup", () => { state.baDragging = false; });
+      stage.addEventListener("pointercancel", () => { state.baDragging = false; });
+    })();
+
+    function renderLayerLockBar(activeLayer, locked) {
+      state.activeLayer = activeLayer || null;
+      state.layerLockEnabled = Boolean(locked);
+      const bar = document.getElementById("layerLockBar");
+      const label = document.getElementById("layerLockLabel");
+      const btn = document.getElementById("layerLockToggleBtn");
+      if (!activeLayer || !activeLayer.name) {
+        bar.classList.remove("visible", "locked");
+        return;
+      }
+      bar.classList.add("visible");
+      if (state.layerLockEnabled) {
+        bar.classList.add("locked");
+        label.textContent = `🎯 Khóa Layer: ${activeLayer.name}`;
+        btn.textContent = "Chỉnh toàn ảnh";
+      } else {
+        bar.classList.remove("locked");
+        label.textContent = `Layer đang chọn: ${activeLayer.name}`;
+        btn.textContent = "🎯 Khóa Layer";
+      }
+    }
+
+    async function toggleLayerLock() {
+      if (!api() || state.busy) return;
+      const nextState = !state.layerLockEnabled;
+      const res = await api().set_layer_lock(nextState, null);
+      if (res && res.ok) {
+        renderLayerLockBar(res.active_layer || state.activeLayer, res.layer_lock_enabled);
+      }
+    }
+
+    function clearChatView() {
+      const feed = document.getElementById("feed");
+      if (feed) feed.innerHTML = "";
+      closeBeforeAfter();
+      const banner = document.getElementById("liveSyncBanner");
+      if (banner) banner.classList.remove("visible");
+    }
+
+    async function startNewChat() {
+      if (!api() || state.busy) return;
+      await api().new_chat();
+      clearChatView();
+      state.attachments = [];
+      renderAttachments();
+    }
+
+    function syncActiveDocKey(nextDocKey) {
+      const key = String(nextDocKey || "");
+      if (!key) return;
+      if (state.activeDocKey && state.activeDocKey !== key) {
+        // Switched to a different Photoshop document/tab -> isolate UI chat feed cleanly
+        clearChatView();
+      }
+      state.activeDocKey = key;
+    }
+
+    async function openQcAudit(turnId) {
+      if (!api()) return;
+      await api().open_qc_audit_folder(turnId || null);
+    }
+
+    async function refreshStatus() {
+      if (!api()) return;
+      try {
+        const st = await api().get_status();
+        document.getElementById("psDot").className = "dot" + (st.ps_connected ? " online" : "");
+        const brainLabel = st.brain && st.brain.active_provider === "agy_cli"
+          ? "agy"
+          : (st.brain && st.brain.active_provider === "gemini_api" ? "Gemini" : "Offline");
+        document.getElementById("brainBadge").textContent = brainLabel;
+
+        const docEl = document.getElementById("docName");
+        if (st.project) {
+          docEl.textContent = `${st.project.name} • ${st.project.width}×${st.project.height}`;
+          docEl.className = "doc-name";
+        } else if (st.active_document) {
+          const sz = (st.active_document_size && st.active_document_size[0])
+            ? ` • ${st.active_document_size[0]}×${st.active_document_size[1]}`
+            : "";
+          docEl.textContent = `${st.active_document}${sz}`;
+          docEl.className = "doc-name";
+        } else {
+          docEl.textContent = "Photoshop đang ở Trang chủ";
+          docEl.className = "doc-name idle";
+        }
+
+        const badge = document.getElementById("brandBadge");
+        if (st.active_brand) {
+          badge.textContent = st.active_brand;
+          badge.style.display = "inline-block";
+        } else {
+          badge.style.display = "none";
+        }
+        syncActiveDocKey(st.active_doc_key);
+        renderLayerLockBar(st.active_layer, st.layer_lock_enabled);
+        renderSnapshots(st.snapshots);
+        renderTutorial(st.tutorial);
+      } catch (e) {}
+    }
+
+    async function pollLiveSync() {
+      if (!api() || state.busy) return;
+      try {
+        const res = await api().scan_live_sync();
+        const banner = document.getElementById("liveSyncBanner");
+        if (res && res.has_changes && res.summary_vi) {
+          banner.textContent = "Live Sync: " + res.summary_vi;
+          banner.classList.add("visible");
+        } else {
+          banner.classList.remove("visible");
+        }
+        if (res && res.ok) {
+          syncActiveDocKey(res.active_doc_key);
+          renderLayerLockBar(res.active_layer, res.layer_lock_enabled);
+        }
+      } catch (e) {}
+    }
+
+    async function pickImages() {
+      if (!api()) return;
+      const res = await api().pick_image_files();
+      if (res && res.ok && res.files) {
+        res.files.forEach((f) => state.attachments.push(f));
+        renderAttachments();
+      }
+    }
+
+    async function submitPrompt() {
+      if (!api() || state.busy) return;
+      const input = document.getElementById("promptInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const queued = state.attachments.slice();
+      const attPaths = queued.map((a) => a.path);
+      appendUserBubble(text, queued);
+      input.value = "";
+      autoResizeTextarea();
+      state.attachments = [];
+      renderAttachments();
+
+      state.busy = true;
+      document.getElementById("sendBtn").disabled = true;
+      setProgress(true, "Đang gửi yêu cầu tới AI Brain...");
+      try {
+        const launchRes = await api().send_prompt_async(text, attPaths);
+        if (!launchRes || !launchRes.ok) {
+          window.__onPromptResult(launchRes || { ok: false, error: "Không thể khởi chạy yêu cầu." });
+        }
+      } catch (err) {
+        window.__onPromptResult({ ok: false, error: String(err) });
+      }
+    }
+
+    async function undoLastAction() {
+      if (!api() || state.busy) return;
+      const res = await api().undo_last();
+      appendAiBubble(res);
+      await refreshStatus();
+    }
+
+    async function restoreSnapshot(snapshotId) {
+      if (!api() || state.busy) return;
+      state.busy = true;
+      setProgress(true, `Đang khôi phục mốc ${snapshotId}...`);
+      try {
+        const res = await api().restore_snapshot(snapshotId);
+        appendAiBubble(res);
+        if (res && res.snapshots) renderSnapshots(res.snapshots);
+      } finally {
+        setProgress(false);
+        state.busy = false;
+      }
+    }
+
+    async function aiDoTutorialStep() {
+      if (!api() || state.busy) return;
+      state.busy = true;
+      setProgress(true, "AI đang thực hiện bước hướng dẫn...");
+      try {
+        const res = await api().tutorial_ai_do_step();
+        if (res && res.message_vi) appendAiBubble(res);
+        if (res && res.tutorial_state) renderTutorial(res.tutorial_state);
+      } finally {
+        setProgress(false);
+        state.busy = false;
+      }
+    }
+
+    async function nextTutorialStep() {
+      if (!api()) return;
+      const res = await api().tutorial_next_step();
+      if (res && res.tutorial) renderTutorial(res.tutorial);
+    }
+
+    async function closeTutorial() {
+      if (!api()) return;
+      const res = await api().tutorial_close();
+      if (res && res.tutorial) renderTutorial(res.tutorial);
+    }
+
+    async function toggleExpandWidth() {
+      if (api()) await api().toggle_expand_width();
+    }
+
+    // Project Modals
+    document.getElementById("newProjPreset").addEventListener("change", (ev) => {
+      document.getElementById("customDims").style.display = ev.target.value === "custom" ? "flex" : "none";
+    });
+    function openNewProjectModal() { document.getElementById("newProjModal").classList.add("open"); }
+    function closeModals() {
+      document.getElementById("newProjModal").classList.remove("open");
+      document.getElementById("openProjModal").classList.remove("open");
+    }
+    async function confirmCreateProject() {
+      if (!api()) return;
+      const name = document.getElementById("newProjName").value.trim() || "New_Project";
+      const preset = document.getElementById("newProjPreset").value;
+      const w = preset === "custom" ? parseInt(document.getElementById("customW").value, 10) : null;
+      const h = preset === "custom" ? parseInt(document.getElementById("customH").value, 10) : null;
+      closeModals();
+      setProgress(true, "Đang tạo Project trên Photoshop 2024...");
+      const res = await api().create_project(name, preset === "custom" ? null : preset, w, h);
+      setProgress(false);
+      appendAiBubble(res);
+      await refreshStatus();
+    }
+    async function openProjectListModal() {
+      if (!api()) return;
+      const res = await api().list_projects();
+      const list = document.getElementById("projectList");
+      list.innerHTML = "";
+      const items = res.projects || [];
+      if (!items.length) {
+        list.innerHTML = "<div style='color:#94a3b8;font-size:12.5px;padding:8px 0;'>Chưa có Project nào.</div>";
+      } else {
+        items.forEach((p) => {
+          const row = document.createElement("div");
+          row.className = "proj-item";
+          row.innerHTML = `<span>${escapeHtml(p.name)}</span><span style="color:#94a3b8;font-size:11.5px;">${p.width || ""}×${p.height || ""}</span>`;
+          row.onclick = async () => {
+            closeModals();
+            setProgress(true, `Đang mở ${p.name}...`);
+            const opened = await api().open_project(p.project_dir);
+            setProgress(false);
+            appendAiBubble(opened);
+            await refreshStatus();
+          };
+          list.appendChild(row);
+        });
+      }
+      document.getElementById("openProjModal").classList.add("open");
+    }
+
+    function hideOverlay() { if (api()) api().minimize_window(); }
+    function closeStudio() { if (api()) api().close_app(); }
+
+    // Auto-growing textarea (2 to 6 lines) + Enter submit
+    const promptEl = document.getElementById("promptInput");
+    function autoResizeTextarea() {
+      promptEl.style.height = "auto";
+      promptEl.style.height = Math.min(148, Math.max(52, promptEl.scrollHeight)) + "px";
+    }
+    promptEl.addEventListener("input", autoResizeTextarea);
+    promptEl.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" && !ev.shiftKey) {
+        ev.preventDefault();
+        submitPrompt();
+      }
+    });
+
+    // Clipboard Image Paste (Ctrl+V directly into textarea or window)
+    async function handleImagePaste(ev) {
+      const dt = ev.clipboardData;
+      if (!dt || !dt.items || !api()) return;
+      let handledImage = false;
+      for (const item of Array.from(dt.items)) {
+        if (item.type && item.type.startsWith("image/")) {
+          handledImage = true;
+          const file = item.getAsFile();
+          if (!file) continue;
+          const mime = item.type || "image/png";
+          const dataUrl = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ""));
+            reader.readAsDataURL(file);
+          });
+          const saved = await api().save_pasted_image(dataUrl, mime);
+          if (saved && saved.ok) {
+            state.attachments.push({
+              path: saved.path,
+              name: saved.name,
+              thumb_data_url: saved.thumb_data_url
+            });
+            renderAttachments();
+          }
+        }
+      }
+      if (handledImage) ev.preventDefault();
+    }
+    promptEl.addEventListener("paste", handleImagePaste);
+
+    // Multi-image Drag & Drop
+    let dragCounter = 0;
+    const veil = document.getElementById("dropVeil");
+    window.addEventListener("dragenter", (ev) => { ev.preventDefault(); dragCounter++; veil.classList.add("active"); });
+    window.addEventListener("dragover", (ev) => { ev.preventDefault(); });
+    window.addEventListener("dragleave", () => { dragCounter = Math.max(0, dragCounter - 1); if (dragCounter === 0) veil.classList.remove("active"); });
+    window.addEventListener("drop", async (ev) => {
+      ev.preventDefault();
+      dragCounter = 0;
+      veil.classList.remove("active");
+      if (!api() || !ev.dataTransfer || !ev.dataTransfer.files) return;
+      for (const file of Array.from(ev.dataTransfer.files)) {
+        const dataUrl = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.readAsDataURL(file);
+        });
+        const uploaded = await api().upload_dropped_file(file.name, dataUrl);
+        if (uploaded && uploaded.ok) {
+          state.attachments.push({
+            path: uploaded.path,
+            name: uploaded.name,
+            thumb_data_url: uploaded.thumb_data_url
+          });
+        }
+      }
+      renderAttachments();
+    });
+
+    window.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") {
+        closeModals();
+        closeBeforeAfter();
+        if (document.getElementById("tutorialPanel").classList.contains("visible")) {
+          closeTutorial();
+        }
+      }
+    });
+
+    window.addEventListener("pywebviewready", () => {
+      refreshStatus();
+      setInterval(pollLiveSync, 2500);
+    });
+  </script>
+</body>
+</html>

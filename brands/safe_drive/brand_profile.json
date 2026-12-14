@@ -1,0 +1,64 @@
+{
+  "brand_slug": "safe_drive",
+  "name": "SAFE DRIVE",
+  "aliases": [
+    "SAFE DRIVE",
+    "safe_drive",
+    "SafeDrive",
+    "Safe Drive",
+    "safedrive"
+  ],
+  "color_palette": {
+    "accent_primary": "#00FF76",
+    "primary_dark": "#000000",
+    "neutral_light": "#FFFFFF"
+  },
+  "extracted_colors": [
+    "#FFFFFF",
+    "#000000",
+    "#A9A9AA",
+    "#DCDCDC",
+    "#58FF74"
+  ],
+  "font_family": "FZ Poppins",
+  "font_weights": [
+    "Black",
+    "ExtraBold",
+    "Bold",
+    "SemiBold",
+    "Medium",
+    "Regular",
+    "Light"
+  ],
+  "lighting_style": "",
+  "imagery_style": "Tech automotive / smart mobility high-contrast dark & neon green",
+  "brand_voice": "Modern, trustworthy, smart mobility",
+  "graphic_motifs": [
+    "Curved S-road emblem",
+    "Neon green accent glow #00FF76",
+    "Dynamic wave ribbon"
+  ],
+  "do_rules": [
+    "Use FZ Poppins typography family across headlines and body text",
+    "Preserve clear space around SAFE DRIVE logo and match dark_bg/light_bg contrast",
+    "Use #00FF76 neon green strictly as primary brand accent"
+  ],
+  "dont_rules": [
+    "Do not stretch or distort SAFE DRIVE logo aspect ratio",
+    "Do not place black logo on dark background or white logo on light background"
+  ],
+  "reference_guideline": "brands/safe_drive/reference_guideline.jpg",
+  "logos": [],
+  "fonts": [
+    "brands/safe_drive/fonts/FZ Poppins-Black.ttf",
+    "brands/safe_drive/fonts/FZ Poppins-ExtraBold.ttf",
+    "brands/safe_drive/fonts/FZ Poppins-Bold.ttf",
+    "brands/safe_drive/fonts/FZ Poppins-SemiBold.ttf",
+    "brands/safe_drive/fonts/FZ Poppins-Medium.ttf",
+    "brands/safe_drive/fonts/FZ Poppins-Regular.ttf",
+    "brands/safe_drive/fonts/FZ Poppins-Light.ttf"
+  ],
+  "created_at": "2026-12-09T12:53:05",
+  "updated_at": "2026-12-09T12:53:05",
+  "schema": "ps_studio.brand_profile.v1"
+}
