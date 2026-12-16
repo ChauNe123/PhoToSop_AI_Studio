@@ -980,7 +980,9 @@
       const foot = document.createElement("div");
       foot.className = "card-footer";
       let statusBadge = res && res.ok === false ? "⚠ Dừng do lỗi" : "✓ Đã xong";
-      if (res && res.ok !== false && res.self_qc_verdict) {
+      if (res && res.self_qc_verdict === "INCOMPLETE") {
+        statusBadge = "⚠ INCOMPLETE • Chưa đủ thành phần";
+      } else if (res && res.ok !== false && res.self_qc_verdict) {
         if (res.self_qc_verdict === "PASS") {
           statusBadge = "✓ Đã xong • Self-QC PASS";
         } else if (res.self_qc_verdict === "PASS_AFTER_RETRY") {
@@ -995,7 +997,7 @@
       }
       const metaLabel = [statusBadge, res && res.mode, res && res.provider_used].filter(Boolean).join(" • ");
       const metaSpan = document.createElement("span");
-      metaSpan.style.color = (res && res.ok === false) ? "#f87171" : "#00ff76";
+      metaSpan.style.color = (res && (res.ok === false || res.self_qc_verdict === "INCOMPLETE")) ? "#f87171" : "#00ff76";
       metaSpan.style.fontWeight = "600";
       metaSpan.textContent = metaLabel;
       foot.appendChild(metaSpan);
@@ -1051,9 +1053,9 @@
               const row = document.createElement("div");
               row.className = "ms-stage-row";
               const v = String(st.self_qc_verdict || "");
-              const cls = (v === "PASS" || v === "PASS_AFTER_RETRY")
+              const cls = (v === "PASS" || v === "PASS_AFTER_RETRY" || v === "RECOVERED")
                 ? "ms-verdict-pass"
-                : (v === "ROLLED_BACK_FAIL" || v === "ERROR" ? "ms-verdict-fail" : "ms-verdict-warn");
+                : (v === "ROLLED_BACK_FAIL" || v === "ERROR" || v === "INCOMPLETE" ? "ms-verdict-fail" : "ms-verdict-warn");
               row.innerHTML = `<span>Chặng ${st.stage_index}: ${escapeHtml(st.title_vi)}</span><span class="${cls}">${escapeHtml(v)}</span>`;
               stageList.appendChild(row);
             });

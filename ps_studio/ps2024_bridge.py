@@ -847,6 +847,389 @@ class PS2024Bridge:
     def ensure_standard_groups(self) -> Dict[str, Any]:
         return self.eval_jsx(f"return ({self._op_js_ensure_standard_groups().strip()});")
 
+    def _op_js_enforce_group_order(
+        self,
+        ordered_group_names: Sequence[str],
+        bottom_to_top: bool = False,
+    ) -> str:
+        """Reorder top-level LayerSets into exact relative Z-order using PLACEBEFORE / PLACEATBEGINNING.
+
+        By default `ordered_group_names` is TOP-TO-BOTTOM (index 0 = frontmost/topmost group in
+        Photoshop Layers panel; last index = backmost/bottommost group among the listed groups).
+        """
+        cleaned: List[str] = []
+        seen: set[str] = set()
+        for raw in ordered_group_names or []:
+            nm = str(raw or "").strip()
+            if nm and nm.lower() not in seen:
+                seen.add(nm.lower())
+                cleaned.append(nm)
+        if bottom_to_top:
+            cleaned = list(reversed(cleaned))
+        names_js = _js(cleaned)
+        return f"""
+        (function() {{
+            var doc = app.activeDocument;
+            var wanted = {names_js};
+            if (!wanted || wanted.length < 2) {{
+                var cur0 = [];
+                for (var c0 = 0; c0 < doc.layerSets.length; c0++) {{ cur0.push(doc.layerSets[c0].name); }}
+                return {{ reordered: false, matched_count: wanted ? wanted.length : 0, final_top_level_groups: cur0 }};
+            }}
+            function findTopGroup(name) {{
+                var low = String(name).toLowerCase();
+                var hasNum = (name.length >= 4 && name.charAt(0) === '[' && name.charAt(3) === ']');
+                var prefix = hasNum ? low.substring(0, 4) : '';
+                var prefHit = null;
+                for (var i = 0; i < doc.layerSets.length; i++) {{
+                    var g = doc.layerSets[i];
+                    var gl = String(g.name).toLowerCase();
+                    if (g.name === name || gl === low) {{ return g; }}
+                    if (hasNum && !prefHit && gl.indexOf(prefix) === 0) {{ prefHit = g; }}
+                }}
+                return prefHit;
+            }}
+            var matched = [];
+            var matchedIds = {{}};
+            for (var w = 0; w < wanted.length; w++) {{
+                var grp = findTopGroup(wanted[w]);
+                if (grp && !matchedIds[grp.id]) {{
+                    matchedIds[grp.id] = true;
+                    matched.push(grp);
+                }}
+            }}
+            if (matched.length >= 2) {{
+                // Find the topmost doc.layers slot currently occupied by any matched group
+                var topIdx = doc.layers.length;
+                for (var di = 0; di < doc.layers.length; di++) {{
+                    if (matchedIds[doc.layers[di].id]) {{
+                        topIdx = di;
+                        break;
+                    }}
+                }}
+                var anchor = (topIdx < doc.layers.length) ? doc.layers[topIdx] : doc.layers[0];
+                var bottomGrp = matched[matched.length - 1];
+                if (anchor && bottomGrp.id !== anchor.id) {{
+                    try {{
+                        bottomGrp.move(anchor, ElementPlacement.PLACEBEFORE);
+                    }} catch (eTop) {{
+                        try {{ bottomGrp.move(doc, ElementPlacement.PLACEATBEGINNING); }} catch (eBeg) {{}}
+                    }}
+                }}
+                // Stack matched[k-2] .. matched[0] directly above matched[k-1] so index 0 is topmost
+                for (var j = matched.length - 2; j >= 0; j--) {{
+                    try {{
+                        matched[j].move(matched[j + 1], ElementPlacement.PLACEBEFORE);
+                    }} catch (eMv) {{}}
+                }}
+            }}
+            var finalGroups = [];
+            for (var fg = 0; fg < doc.layerSets.length; fg++) {{
+                finalGroups.push(doc.layerSets[fg].name);
+            }}
+            var matchedNames = [];
+            for (var mn = 0; mn < matched.length; mn++) {{
+                matchedNames.push(matched[mn].name);
+            }}
+            return {{
+                reordered: matched.length >= 2,
+                matched_count: matched.length,
+                matched_order: matchedNames,
+                final_top_level_groups: finalGroups
+            }};
+        }})()
+        """
+
+    def enforce_group_order(
+        self,
+        ordered_group_names: Sequence[str],
+        bottom_to_top: bool = False,
+    ) -> Dict[str, Any]:
+        """Enforce top-level Group Z-order in Photoshop 2024 (wrapped in 1 suspendHistory entry)."""
+        return self.execute_batch(
+            "Enforce Group Z-Order",
+            [
+                {
+                    "op": "enforce_group_order",
+                    "ordered_group_names": list(ordered_group_names),
+                    "bottom_to_top": bool(bottom_to_top),
+                }
+            ],
+        )
+
+    def _op_js_reorder_layer_in_group(
+        self,
+        layer_id_expr: str = "null",
+        layer_name: Optional[str] = None,
+        position: Optional[str] = None,
+        before_layer_id_expr: str = "null",
+        before_layer_name: Optional[str] = None,
+        after_layer_id_expr: str = "null",
+        after_layer_name: Optional[str] = None,
+    ) -> str:
+        """Reorder a child layer inside its current Group/Document using PLACEATBEGINNING/PLACEATEND/PLACEBEFORE/PLACEAFTER."""
+        pos_norm = str(position or "").strip().lower()
+        return f"""
+        (function() {{
+            var doc = app.activeDocument;
+            var lid = {layer_id_expr};
+            var lyr = (lid !== null) ? __findLayerById(doc, lid) : null;
+            if (!lyr && {_js(layer_name)}) {{
+                lyr = __findLayerByName(doc, {_js(layer_name)});
+            }}
+            if (!lyr) {{
+                throw new Error('Layer not found for reorder_layer_in_group');
+            }}
+            var isBg = false;
+            try {{ isBg = !!lyr.isBackgroundLayer; }} catch (eBg) {{}}
+            if (isBg) {{
+                throw new Error('Cannot reorder locked Background layer: ' + lyr.name);
+            }}
+            var parent = lyr.parent;
+            var beforeId = {before_layer_id_expr};
+            var afterId = {after_layer_id_expr};
+            var beforeName = {_js(before_layer_name)};
+            var afterName = {_js(after_layer_name)};
+            var pos = {_js(pos_norm)};
+
+            function findRel(rid, rname) {{
+                var hit = (rid !== null) ? __findLayerById(doc, rid) : null;
+                if (!hit && rname) {{
+                    hit = __findLayerByName(parent, rname) || __findLayerByName(doc, rname);
+                }}
+                return hit;
+            }}
+
+            var movedBy = 'none';
+            if (beforeId !== null || beforeName) {{
+                var relB = findRel(beforeId, beforeName);
+                if (!relB) {{ throw new Error('Reference layer (before) not found for reorder_layer_in_group'); }}
+                if (relB.id !== lyr.id) {{
+                    lyr.move(relB, ElementPlacement.PLACEBEFORE);
+                    movedBy = 'before';
+                }}
+            }} else if (afterId !== null || afterName) {{
+                var relA = findRel(afterId, afterName);
+                if (!relA) {{ throw new Error('Reference layer (after) not found for reorder_layer_in_group'); }}
+                var relBg = false;
+                try {{ relBg = !!relA.isBackgroundLayer; }} catch (eRb) {{}}
+                if (relBg) {{
+                    if (relA.id !== lyr.id) {{
+                        lyr.move(relA, ElementPlacement.PLACEBEFORE);
+                        movedBy = 'before_background';
+                    }}
+                }} else if (relA.id !== lyr.id) {{
+                    lyr.move(relA, ElementPlacement.PLACEAFTER);
+                    movedBy = 'after';
+                }}
+            }} else if (pos === 'top' || pos === 'beginning' || pos === 'front') {{
+                if (parent.typename === 'LayerSet') {{
+                    try {{
+                        lyr.move(parent, ElementPlacement.PLACEATBEGINNING);
+                    }} catch (eBeg) {{
+                        if (parent.layers.length > 0 && parent.layers[0].id !== lyr.id) {{
+                            lyr.move(parent.layers[0], ElementPlacement.PLACEBEFORE);
+                        }}
+                    }}
+                }} else if (doc.layers.length > 0 && doc.layers[0].id !== lyr.id) {{
+                    lyr.move(doc.layers[0], ElementPlacement.PLACEBEFORE);
+                }}
+                movedBy = 'top';
+            }} else if (pos === 'bottom' || pos === 'end' || pos === 'back') {{
+                if (parent.typename === 'LayerSet') {{
+                    try {{
+                        lyr.move(parent, ElementPlacement.PLACEATEND);
+                    }} catch (eEnd) {{
+                        if (parent.layers.length > 0) {{
+                            var lastChild = parent.layers[parent.layers.length - 1];
+                            if (lastChild.id !== lyr.id) {{
+                                lyr.move(lastChild, ElementPlacement.PLACEAFTER);
+                            }}
+                        }}
+                    }}
+                }} else if (doc.layers.length > 0) {{
+                    var lastIdx = doc.layers.length - 1;
+                    var tailBg = false;
+                    try {{ tailBg = !!doc.layers[lastIdx].isBackgroundLayer; }} catch (eTb) {{}}
+                    if (tailBg && lastIdx > 0) {{ lastIdx -= 1; }}
+                    var anchorBot = doc.layers[lastIdx];
+                    if (anchorBot.id !== lyr.id) {{
+                        lyr.move(anchorBot, tailBg ? ElementPlacement.PLACEBEFORE : ElementPlacement.PLACEAFTER);
+                    }}
+                }}
+                movedBy = 'bottom';
+            }}
+
+            var curParent = lyr.parent;
+            var siblingOrder = [];
+            var newIndex = -1;
+            for (var si = 0; si < curParent.layers.length; si++) {{
+                var sLyr = curParent.layers[si];
+                siblingOrder.push(sLyr.name);
+                if (sLyr.id === lyr.id) {{ newIndex = si; }}
+            }}
+            var meta = __layerMeta(lyr);
+            meta.moved_by = movedBy;
+            meta.new_index = newIndex;
+            meta.sibling_order = siblingOrder;
+            return meta;
+        }})()
+        """
+
+    def reorder_layer_in_group(
+        self,
+        layer_id: Optional[int] = None,
+        layer_name: Optional[str] = None,
+        position: Optional[str] = None,
+        before_layer_id: Optional[int] = None,
+        before_layer_name: Optional[str] = None,
+        after_layer_id: Optional[int] = None,
+        after_layer_name: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Reorder a layer inside its Group (top/bottom/before/after) wrapped in 1 suspendHistory step."""
+        return self.execute_batch(
+            f"Reorder Layer ({layer_name or layer_id})",
+            [
+                {
+                    "op": "reorder_layer_in_group",
+                    "layer_id": layer_id,
+                    "layer_name": layer_name,
+                    "position": position,
+                    "before_layer_id": before_layer_id,
+                    "before_layer_name": before_layer_name,
+                    "after_layer_id": after_layer_id,
+                    "after_layer_name": after_layer_name,
+                }
+            ],
+        )
+
+    def _op_js_enforce_text_line_spacing(
+        self,
+        min_gap_ratio: float = 0.18,
+        min_gap_px: float = 8.0,
+        target_layer_ids: Optional[Sequence[int]] = None,
+    ) -> str:
+        """Detect vertical bounds collisions between stacked Text Layers (incl. Vietnamese diacritics) and nudge `dy`."""
+        ids_js = _js([int(i) for i in target_layer_ids]) if target_layer_ids else "null"
+        return f"""
+        (function() {{
+            var doc = app.activeDocument;
+            var docH = doc.height.as('px');
+            var minGapRatio = {float(min_gap_ratio)};
+            var minGapPx = {float(min_gap_px)};
+            var scopeIds = {ids_js};
+            var scopeMap = null;
+            if (scopeIds && scopeIds.length > 0) {{
+                scopeMap = {{}};
+                for (var si = 0; si < scopeIds.length; si++) {{ scopeMap[scopeIds[si]] = true; }}
+            }}
+            function hasVnDiacritics(str) {{
+                if (!str) return false;
+                for (var k = 0; k < str.length; k++) {{
+                    if (str.charCodeAt(k) > 127) return true;
+                }}
+                return false;
+            }}
+            var items = [];
+            function walk(container, parentId) {{
+                for (var i = 0; i < container.layers.length; i++) {{
+                    var lyr = container.layers[i];
+                    if (!lyr.visible) continue;
+                    if (lyr.typename === 'LayerSet') {{
+                        walk(lyr, lyr.id);
+                    }} else if (lyr.kind === LayerKind.TEXT) {{
+                        try {{
+                            var b = lyr.bounds;
+                            var l = b[0].as('px'), t = b[1].as('px'), r = b[2].as('px'), bt = b[3].as('px');
+                            var w = r - l, h = bt - t;
+                            if (w <= 0 || h <= 0) continue;
+                            var sz = h;
+                            try {{ sz = lyr.textItem.size.as('px'); }} catch (eSz) {{}}
+                            var txt = '';
+                            try {{ txt = String(lyr.textItem.contents || ''); }} catch (eTx) {{}}
+                            items.push({{
+                                layer: lyr,
+                                id: lyr.id,
+                                name: lyr.name,
+                                parentId: parentId,
+                                left: l, top: t, right: r, bottom: bt,
+                                width: w, height: h,
+                                fontSize: sz,
+                                hasVn: hasVnDiacritics(txt)
+                            }});
+                        }} catch (eB) {{}}
+                    }}
+                }}
+            }}
+            walk(doc, null);
+            items.sort(function(a, b) {{
+                if (a.top !== b.top) return a.top - b.top;
+                return a.left - b.left;
+            }});
+            var adjustments = [];
+            for (var i = 0; i < items.length; i++) {{
+                var upper = items[i];
+                for (var j = i + 1; j < items.length; j++) {{
+                    var lower = items[j];
+                    if (scopeMap && !scopeMap[upper.id] && !scopeMap[lower.id]) continue;
+                    var overlapX = Math.min(upper.right, lower.right) - Math.max(upper.left, lower.left);
+                    var minW = Math.max(1, Math.min(upper.width, lower.width));
+                    if (overlapX <= 0 || (overlapX / minW) < 0.20) continue;
+                    var hasVn = upper.hasVn || lower.hasVn;
+                    var refSize = Math.min(upper.fontSize, lower.fontSize, upper.height, lower.height);
+                    var ratio = hasVn ? minGapRatio : Math.max(0.10, minGapRatio * 0.67);
+                    var reqGap = Math.max(minGapPx, Math.min(36.0, Math.round(refSize * ratio)));
+                    var curGap = lower.top - upper.bottom;
+                    // Only guard genuinely stacked/touching/colliding lines (ignore distant separate blocks)
+                    if (curGap < reqGap) {{
+                        var dy = Math.ceil(reqGap - curGap);
+                        var maxRoom = Math.max(0, Math.floor((docH - 4) - lower.bottom));
+                        var appliedDy = Math.min(dy, maxRoom);
+                        if (appliedDy >= 1) {{
+                            lower.layer.translate(UnitValue(0, 'px'), UnitValue(appliedDy, 'px'));
+                            lower.top += appliedDy;
+                            lower.bottom += appliedDy;
+                            adjustments.push({{
+                                id: lower.id,
+                                name: lower.name,
+                                upper_id: upper.id,
+                                upper_name: upper.name,
+                                gap_before_px: Math.round(curGap),
+                                dy_px: appliedDy,
+                                gap_after_px: Math.round(lower.top - upper.bottom),
+                                has_vietnamese: hasVn
+                            }});
+                        }}
+                    }}
+                }}
+            }}
+            return {{
+                checked_text_layers: items.length,
+                adjusted_count: adjustments.length,
+                adjustments: adjustments
+            }};
+        }})()
+        """
+
+    def enforce_text_line_spacing(
+        self,
+        min_gap_ratio: float = 0.18,
+        min_gap_px: float = 8.0,
+        target_layer_ids: Optional[Sequence[int]] = None,
+    ) -> Dict[str, Any]:
+        """Automatically separate vertically touching/overlapping Text Layers (Vietnamese diacritic safe)."""
+        return self.execute_batch(
+            "Enforce Text Line Spacing",
+            [
+                {
+                    "op": "enforce_text_line_spacing",
+                    "min_gap_ratio": float(min_gap_ratio),
+                    "min_gap_px": float(min_gap_px),
+                    "target_layer_ids": list(target_layer_ids) if target_layer_ids else None,
+                }
+            ],
+        )
+
     def create_group(self, name: str, parent_group: Optional[str] = None) -> Dict[str, Any]:
         return self.eval_jsx(
             f"""
@@ -2450,6 +2833,10 @@ class PS2024Bridge:
         ps_text = _normalize_ps_text(text)
         layer_name = name or ps_text.replace("\r", " ")[:36]
         resolved_font = self.resolve_font_name(font_name)
+        eff_leading = leading
+        if eff_leading is None and "\r" in ps_text and any(ord(ch) > 127 for ch in ps_text):
+            # Safe Vietnamese multi-line leading so stacked diacritics (Ồ, Ề, Ệ, Ằ, Ụ) never collide
+            eff_leading = round(float(font_size) * 1.28, 1)
         return f"""
         (function() {{
             var doc = app.activeDocument;
@@ -2471,9 +2858,9 @@ class PS2024Bridge:
             ti.justification = {align_expr};
             ti.fauxBold = {_js(bool(faux_bold))};
             if ({int(tracking)} !== 0) {{ ti.tracking = {int(tracking)}; }}
-            if ({_js(leading)} !== null) {{
+            if ({_js(eff_leading)} !== null) {{
                 ti.useAutoLeading = false;
-                ti.leading = UnitValue({_js(leading)}, 'px');
+                ti.leading = UnitValue({_js(eff_leading)}, 'px');
             }}
             var col = new SolidColor();
             col.rgb.red = {r};
@@ -3501,6 +3888,28 @@ class PS2024Bridge:
                 feather_px=float(op.get("feather_px", 6.0)),
                 target_layer_id_expr=_ref_expr("layer_id" if op.get("layer_id") is not None else "target_layer_id", "target_ref"),
                 group_name=_group_opt(),
+            )
+        if kind == "enforce_group_order":
+            return self._op_js_enforce_group_order(
+                ordered_group_names=op.get("ordered_group_names") or op.get("groups") or [],
+                bottom_to_top=bool(op.get("bottom_to_top", False)),
+            )
+        if kind == "reorder_layer_in_group":
+            lid_key = "layer_id" if op.get("layer_id") is not None else "target_layer_id"
+            return self._op_js_reorder_layer_in_group(
+                layer_id_expr=_ref_expr(lid_key, "target_ref"),
+                layer_name=op.get("layer_name") or op.get("name"),
+                position=op.get("position"),
+                before_layer_id_expr=_ref_expr("before_layer_id", "before_ref"),
+                before_layer_name=op.get("before_layer_name"),
+                after_layer_id_expr=_ref_expr("after_layer_id", "after_ref"),
+                after_layer_name=op.get("after_layer_name"),
+            )
+        if kind == "enforce_text_line_spacing":
+            return self._op_js_enforce_text_line_spacing(
+                min_gap_ratio=float(op.get("min_gap_ratio", 0.18)),
+                min_gap_px=float(op.get("min_gap_px", 8.0)),
+                target_layer_ids=op.get("target_layer_ids"),
             )
         if kind in ("select_subject_mask", "remove_background"):
             lid_key = "layer_id" if op.get("layer_id") is not None else "target_layer_id"

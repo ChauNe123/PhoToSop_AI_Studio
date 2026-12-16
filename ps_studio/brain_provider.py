@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 
 CRED_TYPE_GENERIC = 1
@@ -42,6 +42,7 @@ GEMINI_CRED_TARGETS = (
 )
 DEFAULT_IMAGE_CRED_TARGET = "PhoToSop_AI_Studio/image_api_key"
 DEFAULT_AGY_MODEL = os.environ.get("PS_STUDIO_AGY_MODEL", "gemini-4-neon-medium")
+DEFAULT_AGY_QC_MODEL = os.environ.get("PS_STUDIO_AGY_QC_MODEL", "gemini-4-neon-low")
 DEFAULT_GEMINI_MODEL = os.environ.get("PS_STUDIO_GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 
@@ -149,6 +150,97 @@ def resize_image_for_context_diet(
     return out_path
 
 
+def _load_grid_font(size: int = 13) -> Any:
+    """Load a crisp sans-serif font for 0.1..0.9 coordinate labels (with safe Pillow fallback)."""
+    for font_path in (
+        r"C:\Windows\Fonts\segoeuib.ttf",
+        r"C:\Windows\Fonts\arialbd.ttf",
+        r"C:\Windows\Fonts\segoeui.ttf",
+        r"C:\Windows\Fonts\arial.ttf",
+    ):
+        try:
+            if Path(font_path).exists():
+                return ImageFont.truetype(font_path, size=size)
+        except Exception:
+            continue
+    return ImageFont.load_default()
+
+
+def overlay_coordinate_grid(
+    image_path: Path | str,
+    out_dir: Optional[Path] = None,
+    divisions: int = 10,
+    max_dim: int = 1024,
+    tag: Optional[str] = None,
+) -> Path:
+    """Draw a semi-transparent 10×10 normalized coordinate grid (0.1..0.9) on a TEMP copy only.
+
+    NEVER modifies the original image or any Photoshop document. The gridded scratch JPEG is
+    written into `out_dir` (e.g. `autosave/`) so multimodal AI can read exact `[x, y, w, h]`
+    ratios directly from reference & canvas previews.
+    """
+    src = Path(image_path)
+    base = Image.open(src).convert("RGBA")
+    if max(base.size) > max_dim:
+        base.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
+
+    w, h = base.size
+    overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+    divs = max(2, int(divisions))
+    font_size = max(11, min(15, int(round(min(w, h) * 0.016))))
+    font = _load_grid_font(font_size)
+
+    shadow_rgba = (0, 0, 0, 105)
+    line_rgba = (0, 240, 255, 128)
+    pill_rgba = (0, 0, 0, 175)
+    text_rgba = (0, 245, 255, 240)
+
+    for i in range(1, divs):
+        ratio = i / float(divs)
+        label = f"{ratio:.1f}"
+        gx = int(round(w * ratio))
+        gy = int(round(h * ratio))
+
+        # Vertical grid line (shadow + translucent cyan)
+        draw.line([(gx + 1, 0), (gx + 1, h)], fill=shadow_rgba, width=1)
+        draw.line([(gx, 0), (gx, h)], fill=line_rgba, width=1)
+        # Horizontal grid line
+        draw.line([(0, gy + 1), (w, gy + 1)], fill=shadow_rgba, width=1)
+        draw.line([(0, gy), (w, gy)], fill=line_rgba, width=1)
+
+        # Top edge X label (`0.1` .. `0.9`)
+        tb = draw.textbbox((0, 0), label, font=font)
+        tw, th = tb[2] - tb[0], tb[3] - tb[1]
+        tx = max(2, min(w - tw - 6, gx - tw // 2))
+        ty = 3
+        draw.rectangle([tx - 2, ty - 1, tx + tw + 3, ty + th + 2], fill=pill_rgba)
+        draw.text((tx, ty), label, fill=text_rgba, font=font)
+
+        # Left edge Y label (`0.1` .. `0.9`)
+        lx = 3
+        ly = max(2, min(h - th - 6, gy - th // 2))
+        draw.rectangle([lx - 2, ly - 1, lx + tw + 3, ly + th + 2], fill=pill_rgba)
+        draw.text((lx, ly), label, fill=text_rgba, font=font)
+
+    # Tiny origin marker `0.0` in top-left corner
+    ob = draw.textbbox((0, 0), "0.0", font=font)
+    ow, oh = ob[2] - ob[0], ob[3] - ob[1]
+    draw.rectangle([1, 1, ow + 6, oh + 5], fill=pill_rgba)
+    draw.text((3, 2), "0.0", fill=(255, 255, 255, 235), font=font)
+
+    merged = Image.alpha_composite(base, overlay).convert("RGB")
+    target_dir = Path(out_dir) if out_dir else (Path(tempfile.gettempdir()) / "ps_studio_ctx")
+    target_dir.mkdir(parents=True, exist_ok=True)
+    suffix = f"_{tag}" if tag else ""
+    out_path = target_dir / f"{src.stem}{suffix}_grid_1024.jpg"
+    merged.save(out_path, "JPEG", quality=88, optimize=True)
+    return out_path
+
+
+_overlay_coordinate_grid = overlay_coordinate_grid
+
+
 def compact_layer_tree(fingerprint: Optional[Dict[str, Any]], max_layers: int = 40) -> Dict[str, Any]:
     """Strip heavy fields from layer tree fingerprint for Context Diet."""
     if not fingerprint or not fingerprint.get("has_document"):
@@ -198,6 +290,7 @@ class ContextDietPacket:
     reference_assets_context: str = ""
     skills_context: str = ""
     system_instruction: str = ""
+    model_override: Optional[str] = None
 
     def render_prompt_text(self) -> str:
         parts: List[str] = []
@@ -252,6 +345,7 @@ class BrainResponse:
     parsed_json: Optional[Dict[str, Any]] = None
     error: Optional[str] = None
     context_chars: int = 0
+    model_used: Optional[str] = None
 
 
 def _extract_json_object(text: str) -> Optional[Dict[str, Any]]:
@@ -298,6 +392,7 @@ class BrainProvider:
         preferred_mode: str = "auto",
         agy_cli_path: Optional[str] = None,
         agy_model: Optional[str] = None,
+        agy_qc_model: Optional[str] = None,
         gemini_model: Optional[str] = None,
         gemini_cred_target: str = DEFAULT_GEMINI_CRED_TARGET,
         timeout_sec: float = 120.0,
@@ -305,6 +400,7 @@ class BrainProvider:
         self.preferred_mode = preferred_mode  # "auto" | "agy_cli" | "gemini_api"
         self.agy_cli_path = agy_cli_path or os.environ.get("AGY_CLI_PATH")
         self.agy_model = (agy_model or os.environ.get("PS_STUDIO_AGY_MODEL") or DEFAULT_AGY_MODEL).strip()
+        self.agy_qc_model = (agy_qc_model or os.environ.get("PS_STUDIO_AGY_QC_MODEL") or DEFAULT_AGY_QC_MODEL).strip()
         self.gemini_model = gemini_model or os.environ.get("PS_STUDIO_GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
         self.gemini_cred_target = gemini_cred_target
         self.timeout_sec = timeout_sec
@@ -402,6 +498,7 @@ class BrainProvider:
             "agy_cli_path": agy_bin,
             "agy_cli_version": self.get_agy_version() if agy_bin else None,
             "agy_model": self.agy_model,
+            "agy_qc_model": self.agy_qc_model,
             "gemini_api_available": has_gemini_key,
             "gemini_model": self.gemini_model,
             "install_agy_hint": "irm https://antigravity.google/cli/install.ps1 | iex",
@@ -410,7 +507,7 @@ class BrainProvider:
     # ------------------------------------------------------------------
     # Provider 1: Antigravity CLI Headless (stream-json over stdin/stdout)
     # ------------------------------------------------------------------
-    def _call_agy_cli(self, packet: ContextDietPacket) -> BrainResponse:
+    def _call_agy_cli(self, packet: ContextDietPacket, model_override: Optional[str] = None) -> BrainResponse:
         agy_bin = self.resolve_agy_binary()
         if not agy_bin:
             return BrainResponse(
@@ -470,7 +567,12 @@ class BrainProvider:
             "--disable-slash-commands",
             "--print-timeout", f"{int(max(30, self.timeout_sec))}s",
         ]
-        agy_model = (self.agy_model or os.environ.get("PS_STUDIO_AGY_MODEL", "")).strip()
+        agy_model = (
+            model_override
+            or packet.model_override
+            or self.agy_model
+            or os.environ.get("PS_STUDIO_AGY_MODEL", "")
+        ).strip()
         if agy_model:
             cmd.extend(["--model", agy_model])
         for d in add_dirs:
@@ -570,6 +672,7 @@ class BrainProvider:
             raw_text=combined,
             parsed_json=parsed,
             context_chars=len(prompt_text),
+            model_used=agy_model or None,
         )
 
     # ------------------------------------------------------------------
@@ -689,6 +792,7 @@ class BrainProvider:
             raw_text=text_out,
             parsed_json=_extract_json_object(text_out),
             context_chars=len(prompt_text),
+            model_used=model_used,
         )
 
     # ------------------------------------------------------------------
@@ -700,8 +804,13 @@ class BrainProvider:
         after_image_path: Path | str,
         qc_prompt_text: str,
         reference_image_path: Optional[Path | str] = None,
+        model_override: Optional[str] = None,
     ) -> BrainResponse:
-        """Run Pass 2 visual Self-QC comparing Before, After, and optional Reference 1024px renders."""
+        """Run Pass 2 visual Self-QC comparing Before, After, and optional Reference 1024px renders.
+
+        Dual-tier speed routing: defaults to `self.agy_qc_model` (`gemini-4-neon-low`) for fast
+        visual verification while planning/fixing continues on `self.agy_model` (`gemini-4-neon-medium`).
+        """
         att_list: List[Path] = []
         if before_image_path and Path(before_image_path).exists():
             att_list.append(Path(before_image_path))
@@ -710,25 +819,32 @@ class BrainProvider:
         if reference_image_path and Path(reference_image_path).exists():
             att_list.append(Path(reference_image_path))
 
+        eff_qc_model = (model_override or self.agy_qc_model or DEFAULT_AGY_QC_MODEL).strip() or None
         qc_packet = ContextDietPacket(
             prompt=qc_prompt_text,
             canvas_preview_path=att_list[0] if len(att_list) >= 1 else None,
             attachment_paths=att_list[1:] if len(att_list) >= 2 else [],
+            model_override=eff_qc_model,
         )
-        return self.generate(qc_packet)
+        return self.generate(qc_packet, model_override=eff_qc_model)
 
     # ------------------------------------------------------------------
     # Unified Call with Automatic Fallback
     # ------------------------------------------------------------------
-    def generate(self, packet: ContextDietPacket) -> BrainResponse:
+    def generate(
+        self,
+        packet: ContextDietPacket,
+        model_override: Optional[str] = None,
+    ) -> BrainResponse:
         """Execute Context-Diet prompt via agy_cli headless first, falling back to gemini_api."""
+        eff_override = (model_override or packet.model_override or "").strip() or None
         if self.preferred_mode == "gemini_api":
             return self._call_gemini_api(packet)
         if self.preferred_mode == "agy_cli":
-            return self._call_agy_cli(packet)
+            return self._call_agy_cli(packet, model_override=eff_override)
 
         # Auto mode: try agy_cli first, then gemini_api
-        agy_res = self._call_agy_cli(packet)
+        agy_res = self._call_agy_cli(packet, model_override=eff_override)
         if agy_res.ok:
             return agy_res
 

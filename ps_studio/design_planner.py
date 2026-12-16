@@ -31,7 +31,9 @@ from .multistage_orchestrator import MultiStageOrchestrator
 from .brain_provider import (
     BrainProvider,
     ContextDietPacket,
+    _overlay_coordinate_grid,
     compact_layer_tree,
+    overlay_coordinate_grid,
     resize_image_for_context_diet,
 )
 from .brand_manager import BrandManager, BrandProfile
@@ -75,6 +77,9 @@ SUPPORTED_BATCH_OPS = {
     "gradient_fill",
     "add_shape_layer",
     "shape_layer",
+    "enforce_group_order",
+    "reorder_layer_in_group",
+    "enforce_text_line_spacing",
     "export_deliverables",
 }
 
@@ -98,10 +103,14 @@ NGUYÊN TẮC BẮT BUỘC (ÁP DỤNG TỔNG QUÁT CHO MỌI THỂ LOẠI THI�
    - Nếu đã tồn tại Layer cùng loại hoặc cùng mục đích trên ảnh -> **BẮT BUỘC `~ SỬA` trực tiếp trên `layer_id` cũ đó** bằng `update_layer_color_or_adjustment` hoặc `set_layer_properties` (TUYỆT ĐỐI KHÔNG tạo chồng thêm Adjustment Layer trùng lặp làm bết đen vùng tối, cháy sáng vùng sáng hoặc vỡ dải tương phản).
    - Bám sát ĐẦY ĐỦ dữ liệu thực tế của phiên (ảnh canvas mới nhất, cây Layer hiện tại, lịch sử 6–8 lượt gần nhất, mọi ảnh đính kèm/dán `Ctrl+V`, `Human Edit Diff`, và `Brand Guideline` nếu project có gắn) để lập kế hoạch chi tiết, tinh tế, giữ trọn chi tiết vùng tối/vùng sáng và khớp chính xác yêu cầu người dùng.
 4. KHÓA LAYER ĐÍCH DANH: Nếu có block [LOCKED TARGET LAYER], bạn CHỈ ĐƯỢC phép sửa trực tiếp đúng `layer_id` đó (hoặc tạo 1 Adjustment Layer có `clipping_mask: true` gắn vào đúng `target_layer_id` đó nếu layer bị khóa là Smart Object/ảnh gốc). CẤM sửa/xóa các layer khác!
-5. QUY TẮC TỌA ĐỘ, CLIPPING & FONT TIẾNG VIỆT:
+5. QUY TẮC TỌA ĐỘ, CLIPPING, KHUNG CHỨA & FONT TIẾNG VIỆT (LINE-SPACING GUARD):
    - Trong `place_smart_object`: `(x, y)` là tọa độ **góc trên-trái (`top-left`)**, KHÔNG phải tâm (`x: 0, y: 0` cho ảnh phủ full canvas). Nếu là ảnh PNG trong suốt khớp nguyên khung canvas -> đặt `"full_frame": true` để không bị trim lệch đỉnh.
    - Khi gắn Adjustment Layer chỉ ảnh hưởng 1 Smart Object vừa đặt trong cùng batch -> đặt `"target_ref": "<save_as_key>"` (hoặc `"target_layer_id": <id>`) VÀ `"clipping_mask": true` để gắn chuẩn mũi tên `↳`.
-   - Font tiếng Việt ưu tiên `FZPoppins-Bold`, `BeVietnamPro-Bold`, `SegoeUI-Bold`. KHÔNG dùng ký tự `✓` với `ArialMT` (dùng dấu `•` thay thế).
+   - Font tiếng Việt ưu tiên `FzPoppins-Bold`, `FzPoppins-Black`, `BeVietnamPro-Bold`, `SegoeUI-Bold`. KHÔNG dùng ký tự `✓` với `ArialMT` (dùng dấu `•` thay thế).
+   - Khi đặt chữ/icon vào bên trong khung/thẻ chứa đã có trên canvas -> căn theo đúng tọa độ `bounds` thật của khung và đặt `max_width_px` khoảng **75%–82%** chiều rộng khung (chống chạm icon & tràn mép).
+   - **Line-Spacing Guard:** Khi xếp nhiều Text Layer chồng nhau theo chiều dọc (đặc biệt tiêu đề tiếng Việt có dấu tầng như Ồ, Ề, Ệ, Ằ, Ụ...), chừa khoảng hở dọc rõ ràng (`top` dòng dưới cách `bottom` dòng trên tối thiểu 18% cỡ chữ, khoảng `10–20px`) — không bao giờ để dấu chạm/dính nhau.
+   - **Luật thứ tự lớp trong Group (`reorder_layer_in_group`):** Khi đặt một layer khung/thẻ/nền mới vào một Group đã có sẵn Icon hoặc Text Layer, BẮT BUỘC gọi `reorder_layer_in_group` đẩy layer khung/nền đó xuống `"bottom"` (hoặc kéo Text/Icon lên `"top"`) để tuyệt đối không bao giờ che khuất chữ/icon!
+   - **Luật đọc lưới thước tọa độ `0.0–1.0`:** Khi ảnh tham chiếu hoặc ảnh canvas đính kèm có lưới thước `10×10` (nhãn `0.1..0.9` ở viền trái và trên), BẮT BUỘC đọc chính xác tọa độ tỷ lệ `[x, y, w, h]` trực tiếp từ lưới thước trên ảnh tham chiếu rồi nhân với kích thước canvas thật (`W×H`) để đặt Smart Object, Icon, Khung và Text chuẩn xác ngay từ lượt đầu tiên.
 6. NON-DESTRUCTIVE: Ưu tiên Adjustment Layer, Smart Object, Layer Mask, Frequency Separation; điều chỉnh thông số mượt mà, bảo toàn dải động (dynamic range) tự nhiên.
 7. BỘ LUẬT BẤT BIẾN VỀ CÔNG CỤ NATIVE ADOBE PHOTOSHOP 2024 (ÁP DỤNG MỌI THỂ LOẠI THIẾT KẾ):
    - **Luật Layer sạch (Clean Surface Before Placement):** KHÔNG BAO GIỜ đặt Text Layer mới hoặc vật thể mới đè trực tiếp lên nội dung/chữ cũ chưa được xóa sạch hoặc chưa được ẩn/che nền hợp lệ.
@@ -147,6 +156,9 @@ TRẢ VỀ DUY NHẤT 1 OBJECT JSON HỢP LỆ (không markdown ngoài JSON) THE
     // {"op": "place_smart_object", "file_path": "D:/...", "name": "...", "parent_group": "[03] MAIN SUBJECTS (SMART OBJECTS)", "x": 0, "y": 0, "width": 500, "opacity": 100, "blend_mode": "normal", "full_frame": false, "save_as": "subj_1"}
     // {"op": "remove_regions", "name": "Cleaned_Object_Removal", "parent_group": null, "boxes": [[0.65, 0.52, 0.92, 0.78]], "expand_pct": 0.02, "feather_px": 6}
     // {"op": "select_subject_mask", "name": "Subject_Cutout", "parent_group": "[03] MAIN SUBJECTS (SMART OBJECTS)", "layer_id": null, "duplicate_if_background": true, "hide_background": true, "feather_px": 0.5, "invert": false}
+    // {"op": "enforce_group_order", "ordered_group_names": ["[06] GLOBAL COLOR GRADING", "[05] TYPOGRAPHY & BADGES", "..."]}
+    // {"op": "reorder_layer_in_group", "layer_id": 12, "target_ref": "card_1", "position": "bottom|top", "before_layer_id": null, "after_layer_id": null}
+    // {"op": "enforce_text_line_spacing", "min_gap_ratio": 0.18, "min_gap_px": 8}
     // {"op": "export_deliverables", "stem": "Final_Design", "hide_reference_layers": true, "save_psd": true, "export_png": true, "export_jpg": true, "write_report": true}
     // {"op": "ensure_standard_groups"}
   ],
@@ -181,7 +193,7 @@ THÔNG TIN LƯỢT CHẠY:
 TIÊU CHÍ CHẤM NGHIÊM NGẶT (PHẢI TRẢ `"verdict": "RETRY"` HOẶC `"FAIL"` NẾU VI PHẠM BẤT KỲ ĐIỂM NÀO):
 1. **Dải sáng/tối (Dynamic Range):** Ảnh `After` có bị mất chi tiết vùng tối (bết đen / crushed blacks) hoặc cháy vùng sáng (blown highlights) so với ảnh gốc không?
 2. **Màu sắc & Tương phản:** Màu sắc, độ bão hòa hoặc độ tương phản có bị gắt, chói, ám màu hoặc thiếu tự nhiên không?
-3. **Bố cục, Chữ & Layer sạch:** Có bị text đè lên chữ/vật thể cũ chưa xóa sạch, lỗi ô vuông chữ (`▯`), lệch tọa độ, che chữ, sai tỷ lệ, CAF nhân bản rác/méo chủ thể, hoặc lộ viền cắt ghép không?
+3. **Bố cục, Chữ, Dấu Tiếng Việt & Layer sạch:** Có bị text đè lên chữ/vật thể cũ chưa xóa sạch, lỗi ô vuông chữ (`▯`), **dính/chạm dấu tiếng Việt giữa các dòng tiêu đề xếp chồng dọc (`Ồ, Ề, Ệ, Ằ, Ụ...` khi `bottom` dòng trên chạm `top` dòng dưới)**, chữ tràn mép khung chứa (>82% khung), lệch tọa độ, sai tỷ lệ, CAF nhân bản rác/méo chủ thể, hoặc lộ viền cắt ghép không?
 4. **Kỷ luật Layer Non-Destructive & Group:** Có tạo chồng/trùng lặp Adjustment Layer cùng loại (`Curves`, `Exposure`, `Levels`, `Color Balance`, `Hue/Saturation`, `Photo Filter`), vứt layer ra ngoài Group chuẩn, hoặc sửa nhầm Layer ngoài khóa không?
 5. **Strict Prompt Adherence & Xóa vật thể (nếu có `remove_regions`):** Kết quả có làm **ĐÚNG và ĐỦ** yêu cầu hiện tại mà KHÔNG làm thừa (ví dụ: không tự ý đổi màu/sáng khi người dùng chỉ yêu cầu xóa vật thể hoặc sửa chữ) không? Nếu có `remove_regions`, soi kỹ xem vật thể thừa & bóng đổ đã sạch hoàn toàn chưa, nền vẽ bù có tự nhiên và không cắt lẹm vào chủ thể chính không; nếu còn sót vật thể/bóng đổ, bị CAF nhân bản rác, hoặc làm thừa ngoài yêu cầu -> trả `"verdict": "RETRY"` (kèm `fix_operations` sửa chắc chắn) hoặc `"verdict": "FAIL"` (kèm `tutorial_steps` để hoàn tác sạch và hướng dẫn người dùng làm tay)!
 
@@ -1221,7 +1233,12 @@ class DesignPlanner:
                     "executing",
                     f"Đang thực thi {len(valid_ops)} thao tác Non-Destructive trên Photoshop 2024...",
                 )
-            exec_res = bridge.execute_batch(hist_name, valid_ops)
+            exec_ops = list(valid_ops)
+            if any(op.get("op") in ("add_text", "update_text") for op in exec_ops) and not any(
+                op.get("op") == "enforce_text_line_spacing" for op in exec_ops
+            ):
+                exec_ops.append({"op": "enforce_text_line_spacing", "min_gap_ratio": 0.18, "min_gap_px": 8.0})
+            exec_res = bridge.execute_batch(hist_name, exec_ops)
 
         fp_after = bridge.get_layer_tree_fingerprint()
         layer_changes = _compute_layer_change_badges(fp_before, fp_after, valid_ops)
